@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class EventBase(BaseModel):
@@ -33,3 +33,29 @@ class EventResponse(EventBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+
+
+class RegistrationCreate(BaseModel):
+    """Data needed to register an employee."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    employee_name: str = Field(min_length=1, max_length=100)
+    employee_email: EmailStr
+
+    @field_validator("employee_email")
+    @classmethod
+    def lowercase_email(cls, value: str) -> str:
+        """Treat Ali@x.com and ali@x.com as the same person."""
+        return value.lower()
+
+
+class RegistrationResponse(BaseModel):
+    """Registration data returned to the user."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
+    employee_name: str
+    employee_email: str

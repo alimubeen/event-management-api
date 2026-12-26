@@ -2,11 +2,19 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import Event
-from schemas import EventCreate, EventUpdate
+from models import Event, Registration
+from schemas import EventCreate, EventUpdate, RegistrationCreate
+
+
+class EventNotFoundError(Exception):
+    """The event does not exist."""
+
+
+class RegistrationConflictError(Exception):
+    """The registration breaks a business rule."""
 
 
 async def create_event(db: AsyncSession, data: EventCreate) -> Event:
@@ -42,3 +50,49 @@ async def delete_event(db: AsyncSession, event: Event) -> None:
     """Remove an event from the database."""
     await db.delete(event)
     await db.commit()
+
+
+async def register(db: AsyncSession, event_id: int, data: RegistrationCreate) -> Registration:
+    """Register an employee after checking all the rules."""
+    # Lock the event row so two people cannot take the last seat together
+    event = await db.get(Event, event_id, with_for_update=True)
+    if event is None:
+        raise EventNotFoundError("Event not found")
+
+    duplicate = await db.scalar(
+        select(Registration).where(
+            Registration.event_id == event_id,
+            Registration.employee_email == data.employee_email,
+        )
+    )
+    if duplicate:
+        raise RegistrationConflictError("This email is already registered")
+
+    count = await db.scalar(
+        select(func.count()).select_from(Registration).where(Registration.event_id == event_id)
+    )
+    if count >= event.max_capacity:
+        raise RegistrationConflictError("Event is full")
+
+    registration = Registration(event_id=event_id, **data.model_dump())
+    db.add(registration)
+    await db.commit()
+    await db.refresh(registration)
+    return registration
+
+
+async def get_registrations(db: AsyncSession, event_id: int) -> Sequence[Registration]:
+    """Return all registrations of one event."""
+    query = select(Registration).where(Registration.event_id == event_id)
+    result = await db.scalars(query.order_by(Registration.id))
+    return result.all()
+
+
+async def cancel_registration(db: AsyncSession, registration_id: int) -> bool:
+    """Delete a registration. Return False if it does not exist."""
+    registration = await db.get(Registration, registration_id)
+    if registration is None:
+        return False
+    await db.delete(registration)
+    await db.commit()
+    return True
