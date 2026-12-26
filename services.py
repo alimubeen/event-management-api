@@ -1,6 +1,7 @@
 """Business logic and database operations."""
 
 from collections.abc import Sequence
+from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,12 +26,22 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     await db.refresh(event)  # load the new ID from the database
     return event
 
-
-async def get_events(db: AsyncSession) -> Sequence[Event]:
-    """Return all events, ordered by ID."""
-    result = await db.scalars(select(Event).order_by(Event.id))
+async def get_events(
+    db: AsyncSession,
+    skip: int = 0,
+    limit: int = 10,
+    title: str | None = None,
+    event_date: date | None = None,
+) -> Sequence[Event]:
+    """Return events, with optional filters and pagination."""
+    query = select(Event)
+    if title:
+        # Case-insensitive partial match
+        query = query.where(Event.title.icontains(title, autoescape=True))
+    if event_date:
+        query = query.where(Event.event_date == event_date)
+    result = await db.scalars(query.order_by(Event.id).offset(skip).limit(limit))
     return result.all()
-
 
 async def get_event(db: AsyncSession, event_id: int) -> Event | None:
     """Return one event, or None if it does not exist."""
