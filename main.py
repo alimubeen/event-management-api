@@ -2,9 +2,10 @@
 
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import services
@@ -51,9 +52,15 @@ async def create_event(data: EventCreate, db: DbSession) -> Event:
 
 
 @app.get("/events", response_model=list[EventResponse])
-async def list_events(db: DbSession) -> Sequence[Event]:
-    """Retrieve all events."""
-    return await services.get_events(db)
+async def list_events(
+    db: DbSession,
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 10,
+    title: str | None = None,
+    event_date: Annotated[date | None, Query(alias="date")] = None,
+) -> Sequence[Event]:
+    """Retrieve events, filtered by title or date, page by page."""
+    return await services.get_events(db, skip, limit, title, event_date)
 
 
 @app.get("/events/{event_id}", response_model=EventResponse)
