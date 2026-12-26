@@ -59,3 +59,27 @@ class RegistrationResponse(BaseModel):
     event_id: int
     employee_name: str
     employee_email: str
+
+    
+
+class UserCreate(BaseModel):
+    """Data needed to create an account."""
+
+    username: str = Field(min_length=3, max_length=50)
+    password: str = Field(min_length=8, max_length=100)
+
+
+class UserResponse(BaseModel):
+    """User data returned to the client (without the password)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+
+
+class Token(BaseModel):
+    """The access token returned after login."""
+
+    access_token: str
+    token_type: str = "bearer"

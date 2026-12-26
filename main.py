@@ -6,17 +6,22 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import services
+from auth import create_access_token, get_current_user
 from db import Base, engine, get_db
-from models import Event, Registration
+from models import Event, Registration, User
 from schemas import (
     EventCreate,
     EventResponse,
     EventUpdate,
     RegistrationCreate,
     RegistrationResponse,
+    Token,
+    UserCreate,
+    UserResponse,
 )
 
 
@@ -32,6 +37,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Corporate Event Management API", lifespan=lifespan)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
+# Add this to any route that needs a logged-in user
+LoginRequired = [Depends(get_current_user)]
 
 
 async def find_event(event_id: int, db: DbSession) -> Event:
@@ -45,9 +52,34 @@ async def find_event(event_id: int, db: DbSession) -> Event:
 FoundEvent = Annotated[Event, Depends(find_event)]
 
 
-@app.post("/events", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+@app.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+async def register_user(data: UserCreate, db: DbSession) -> User:
+    """Create a new account."""
+    try:
+        return await services.create_user(db, data)
+    except services.UsernameTakenError as error:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
+
+
+@app.post("/login", response_model=Token)
+async def login(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession
+) -> Token:
+    """Check the username and password and return an access token."""
+    user = await services.authenticate(db, form.username, form.password)
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong username or password")
+    return Token(access_token=create_access_token(user.username))
+
+
+@app.post(
+    "/events",
+    response_model=EventResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=LoginRequired,
+)
 async def create_event(data: EventCreate, db: DbSession) -> Event:
-    """Create a new event."""
+    """Create a new event (login required)."""
     return await services.create_event(db, data)
 
 
@@ -69,15 +101,19 @@ async def read_event(event: FoundEvent) -> Event:
     return event
 
 
-@app.put("/events/{event_id}", response_model=EventResponse)
+@app.put("/events/{event_id}", response_model=EventResponse, dependencies=LoginRequired)
 async def update_event(data: EventUpdate, event: FoundEvent, db: DbSession) -> Event:
-    """Update an existing event."""
+    """Update an existing event (login required)."""
     return await services.update_event(db, event, data)
 
 
-@app.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete(
+    "/events/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=LoginRequired,
+)
 async def delete_event(event: FoundEvent, db: DbSession) -> None:
-    """Delete an event."""
+    """Delete an event (login required)."""
     await services.delete_event(db, event)
 
 

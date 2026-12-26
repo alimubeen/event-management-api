@@ -6,8 +6,9 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import Event, Registration
-from schemas import EventCreate, EventUpdate, RegistrationCreate
+from auth import hash_password, verify_password
+from models import Event, Registration, User
+from schemas import EventCreate, EventUpdate, RegistrationCreate, UserCreate
 
 
 class EventNotFoundError(Exception):
@@ -18,6 +19,10 @@ class RegistrationConflictError(Exception):
     """The registration breaks a business rule."""
 
 
+class UsernameTakenError(Exception):
+    """The username is already in use."""
+
+
 async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     """Save a new event and return it."""
     event = Event(**data.model_dump())
@@ -25,6 +30,7 @@ async def create_event(db: AsyncSession, data: EventCreate) -> Event:
     await db.commit()
     await db.refresh(event)  # load the new ID from the database
     return event
+
 
 async def get_events(
     db: AsyncSession,
@@ -42,6 +48,7 @@ async def get_events(
         query = query.where(Event.event_date == event_date)
     result = await db.scalars(query.order_by(Event.id).offset(skip).limit(limit))
     return result.all()
+
 
 async def get_event(db: AsyncSession, event_id: int) -> Event | None:
     """Return one event, or None if it does not exist."""
@@ -107,3 +114,23 @@ async def cancel_registration(db: AsyncSession, registration_id: int) -> bool:
     await db.delete(registration)
     await db.commit()
     return True
+
+
+async def create_user(db: AsyncSession, data: UserCreate) -> User:
+    """Create an account with a hashed password."""
+    existing = await db.scalar(select(User).where(User.username == data.username))
+    if existing:
+        raise UsernameTakenError("Username already exists")
+    user = User(username=data.username, hashed_password=hash_password(data.password))
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
+async def authenticate(db: AsyncSession, username: str, password: str) -> User | None:
+    """Return the user if the username and password are correct."""
+    user = await db.scalar(select(User).where(User.username == username))
+    if user is None or not verify_password(password, user.hashed_password):
+        return None
+    return user

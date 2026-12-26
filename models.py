@@ -35,3 +35,15 @@ class Registration(Base):
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     employee_name: Mapped[str] = mapped_column(String(100))
     employee_email: Mapped[str] = mapped_column(String(320))
+
+    
+
+class User(Base):
+    """A user who can log in and manage events."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    # We store only the hash, never the real password
+    hashed_password: Mapped[str] = mapped_column(String(255))
