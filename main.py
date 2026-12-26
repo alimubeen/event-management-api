@@ -1,5 +1,5 @@
 """API endpoints and application entry point."""
-
+from fastapi.staticfiles import StaticFiles
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import date
@@ -146,3 +146,8 @@ async def cancel_registration(registration_id: int, db: DbSession) -> None:
     """Cancel a registration."""
     if not await services.cancel_registration(db, registration_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Registration not found")
+
+    
+
+# Serve the frontend at http://127.0.0.1:8000/ui
+app.mount("/ui", StaticFiles(directory="static", html=True), name="ui")

@@ -1,0 +1,22 @@
+/* Basic layout for the Acme Events page */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f8; color: #1b2430; }
+header { display: flex; gap: 1rem; align-items: center; padding: 1rem 2rem; background: #14294f; color: #fff; }
+header h1 { margin: 0 auto 0 0; font-size: 1.4rem; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 900px; margin: 0 auto; padding: 1rem; }
+.card { background: #fff; padding: 1rem; border-radius: 10px; box-shadow: 0 1px 4px #0002; }
+.wide { grid-column: 1 / -1; }
+form { display: flex; flex-wrap: wrap; gap: .5rem; }
+input, textarea { flex: 1 1 100%; padding: .6rem; border: 1px solid #c5ccd8; border-radius: 6px; font: inherit; }
+#search-form input { flex: 1 1 180px; }
+button { padding: .55rem 1rem; border: 0; border-radius: 6px; background: #2457d6; color: #fff; cursor: pointer; }
+button.danger { background: #c0392b; }
+#message { max-width: 900px; margin: .75rem auto 0; padding: 0 1rem; font-weight: 600; min-height: 1.3em; }
+#message.error { color: #c0392b; }
+.event { border-top: 1px solid #e1e5ec; padding: .8rem 0; }
+.event h3 { margin: 0 0 .25rem; }
+.event p { margin: .25rem 0; }
+.actions, .pages { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .5rem; }
+.attendee { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .3rem 0; }
+[hidden] { display: none !important; }
+@media (max-width: 700px) { main { grid-template-columns: 1fr; } }

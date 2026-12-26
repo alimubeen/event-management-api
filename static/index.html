@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acme Events</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Acme Corp Events</h1>
+    <span id="user-status">Not logged in</span>
+    <button id="logout" hidden>Logout</button>
+  </header>
+
+  <p id="message" role="status"></p>
+
+  <main>
+    <section class="card" id="login-card">
+      <h2>Login / Sign up</h2>
+      <form id="login-form">
+        <input name="username" placeholder="Username" minlength="3" required>
+        <input name="password" type="password" placeholder="Password (min 8)" minlength="8" required>
+        <button type="submit">Login</button>
+        <button type="button" id="signup">Sign up</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 id="form-title">Create event</h2>
+      <form id="event-form">
+        <input name="title" placeholder="Title" maxlength="200" required>
+        <textarea name="description" placeholder="Description"></textarea>
+        <input name="event_date" type="date" required>
+        <input name="location" placeholder="Location" maxlength="200" required>
+        <input name="max_capacity" type="number" min="1" placeholder="Capacity" required>
+        <button type="submit">Save</button>
+        <button type="button" id="cancel-edit" hidden>Cancel edit</button>
+      </form>
+    </section>
+
+    <section class="card wide">
+      <h2>Events</h2>
+      <form id="search-form">
+        <input name="title" placeholder="Search by title">
+        <input name="date" type="date">
+        <button type="submit">Search</button>
+        <button type="reset">Clear</button>
+      </form>
+      <div id="events"></div>
+      <div class="pages">
+        <button id="prev">Previous</button>
+        <button id="next">Next</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
